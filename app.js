@@ -98,9 +98,10 @@
         LS.setItem("renshu_cache", JSON.stringify(server));
       })
       .catch(function () {})
-      .then(function () { syncing = false; setSync(); if (queue.length) setTimeout(flush, 15000); });
+      .then(function () { syncing = false; setSync(); if (queue.length) setTimeout(flush, 5000); });
   }
-  function load() {
+  function load(tries) {
+    tries = tries || 0;
     if (!TOKEN || GAS_URL.indexOf("http") !== 0) { renderAll(); return; }
     fetch(GAS_URL + "?token=" + encodeURIComponent(TOKEN), { credentials: "omit", redirect: "follow" })
       .then(function (r) { return r.json(); })
@@ -110,7 +111,11 @@
         LS.setItem("renshu_cache", JSON.stringify(server));
         renderAll(); flush();
       })
-      .catch(function () { setSync("つながっていません"); });
+      .catch(function () {
+        // GASはときどき失敗する。数秒おいて読み直す（4回まで）。その間も手元の記録で表示はできている
+        if (tries < 4) setTimeout(function () { load(tries + 1); }, 2500 * (tries + 1));
+        else setSync("つながっていません");
+      });
   }
   function setSync(msg) {
     var el = $("sync-label");
